@@ -1,0 +1,11 @@
+{"wall": 1794383219.814291, "kind": "device_settled", "uptime_s": 90.81}
+{"wall": 1794383221.5470111, "kind": "gate_cut"}
+{"wall": 1794383221.72234, "kind": "clock_before", "device_minus_host_s": 0.08024716377258301}
+{"wall": 1794383221.7232442, "kind": "adapter_started", "host_started_at": 1794383221.7232409, "interval_s": 0.05, "liveness_probe": "tcp"}
+{"wall": 1794383261.7887132, "kind": "power_cue"}
+{"wall": 1794383275.8115714, "kind": "ssh_session_ended", "returncode": 255, "power_off_at": 1794383266.6512077}
+{"wall": 1794383310.853871, "kind": "port_back", "first_ok_after_gap": 1794383310.4276683}
+{"wall": 1794383311.3845866, "kind": "ssh_ready", "ssh_ready_at": 1794383311.169445, "device_minus_host_s": -1819665.948666811}
+{"wall": 1794383311.7562428, "kind": "post_boot", "integrity": ["ok"], "rows": 417, "uptime_s": 13.3}
+{"wall": 1794383311.9904938, "kind": "resend_started", "attempt": 1}
+{"wall": 1794383322.5022454, "kind": "resend_ended", "returncode": 0, "attempt": 1}

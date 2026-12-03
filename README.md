@@ -40,7 +40,7 @@ git clone https://github.com/inha0307/fall-relay.git && cd fall-relay
 python3 -m venv .venv
 .venv/bin/python -m pip install -r server/bridge/requirements-test.lock.txt
 .venv/bin/python -m pip check
-export FALLRELAY_DATABASE_URL='host=127.0.0.1 port=54320 dbname=fall_relay user=fall_relay password=fall_relay_local'   # the docker-compose database
+export FALLRELAY_DATABASE_URL='host=127.0.0.1 port=54320 dbname=fall_relay user=fall_relay password=fall_relay_local'   # the Docker Compose database
 .venv/bin/python server/bridge/run_checks.py --report /tmp/fall-relay-checks.json
 .venv/bin/python server/bridge/demo.py --output /tmp/fall-relay-demo
 ```

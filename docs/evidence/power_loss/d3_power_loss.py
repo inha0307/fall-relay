@@ -1,26 +1,38 @@
 #!/usr/bin/env python3
-"""Check D3: power loss on the device while its outbox is filling (v1.1.0, Raspberry Pi 5, adapter through the gate).
+"""Check D3: power loss on the device while its outbox is filling (Raspberry Pi, adapter through the gate).
 
 Per repeat: the link is dead from the start (gate cut); the any-detector adapter runs lying_still.csv so that an open
-and one update every 2 s accumulate in its outbox; about 60 s in, the operator is told to pull the device's power.
-This host probes the device's SSH port every 0.2 s, so the last answer dates the power loss. After the device is
-back, the outbox database is copied untouched and integrity-checked, chrony and the wall clock are recorded, and the
-adapter is started again with the same outbox on a short idle sequence and the link restored: it closes the previous
-run's event as runtime_stop and resends every unacknowledged message to the isolated bridge (production bridge,
-own PostgreSQL schema), which classifies the alert without an age header (the boot id changed).
-Evidence: how many of the last committed messages were lost, whether the database stayed usable, and what the
-bridge did with the resent messages. Uses the helpers of docs/evidence/late_alert_policy/d2/d2_controller.py (device and SSH key from
-edge/ntu_benchmark/setup.json); `--analyze` summarises a finished root.
+and then one update per --interval-s (default 2 s, the deployed rate) accumulate in its outbox; --pull-after-s in
+(default 60 s), the operator is told to pull the device's power. The adapter reports every message over the SSH
+session as soon as it is committed (--progress), so this host knows which messages existed when the power went.
+This host also probes a closed TCP port of the device every 0.2 s, so the last answer dates the power loss. After the
+device is back, the outbox database is copied untouched and integrity-checked, chrony and the wall clock are recorded,
+and the adapter is started again with the same outbox on a short idle sequence and the link restored: it closes the
+previous run's event as runtime_stop and resends every unacknowledged message to the isolated bridge (production
+bridge, own PostgreSQL schema), which classifies the alert without an age header (the boot id changed).
+Evidence: which of the messages reported as committed were lost, whether the database stayed usable, and what the
+bridge did with the resent messages.
+
+The dense trial uses --interval-s 0.05: every 0.1 s input row then adds a message, ten per second, so that several
+commits fall inside each 1 s sync interval of the outbox and a loss becomes countable.
+--device picks the entry of edge/ntu_benchmark/setup.json (default: the first). --repo-code replaces the event
+modules of the staged copy of the device's installed bundle with the repository's (needed when the installed bundle
+predates v1.1.0). Rehearsals, which lose nothing: --local runs everything on this host and kills the adapter; --kill
+uses the device but ends the adapter's SSH session instead of waiting for the power to be pulled.
+Uses the helpers of docs/evidence/late_alert_policy/d2/d2_controller.py; `--analyze` summarises a finished root.
 """
 
 import argparse
 import csv
+import io
 import json
+import os
 import shlex
 import socket
 import sqlite3
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -32,43 +44,66 @@ import d2_controller as d2  # noqa: E402
 
 PULL_AFTER_S = 60.0
 IDLE = 'idle.csv'
+# --repo-code: what the adapter imports, taken from this repository instead of the device's installed bundle.
+REPO_CODE = [('edge', 'decision_engine.py'), ('edge', 'event_bridge_v2.py')] + [
+    ('server/bridge', name) for name in d2.LOCAL_EXTRA
+]
 
 
 def write_idle():
     path = D2DIR / IDLE
-    with path.open('w', newline='') as f:
+    draft = path.with_suffix('.%d.tmp' % os.getpid())  # replaced in one step: another controller may be staging it
+    with draft.open('w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['t_s', 'score', 'eligible', 'upright', 'lying'])
         for i in range(100):
             w.writerow([f'{i / 10:.1f}', '0.020', 1, 1, 0])
+    draft.replace(path)
 
 
 class Prober(threading.Thread):
-    """Liveness probes of the device every 0.2 s: a TCP connect to a closed port (9). A refusal proves the host is
-    up; a timeout means it is down. Never the SSH port: OpenSSH >= 9.8 penalises a source that opens connections
-    without authenticating (PerSourcePenalties) and then refuses it for up to 10 min, which is what broke the
-    earlier runs. Keeps the last success and the first success after a gap."""
+    """Liveness probes of the device every 0.2 s. First choice: a TCP connect to a closed port (9); a refusal proves
+    the host is up, a timeout means it is down. A device whose firewall drops such connects instead of refusing them
+    (the lab's Raspberry Pi 4) is pinged. Never the SSH port: OpenSSH >= 9.8 penalises a source that opens
+    connections without authenticating (PerSourcePenalties) and then refuses it for up to 10 min, which is what broke
+    the earlier runs. Keeps the last success and the first success after a gap."""
 
     def __init__(self, host, port=9, interval=0.2):
         super().__init__(daemon=True)
         self.host, self.port, self.interval = host, port, interval
+        self.method = None
         self.last_ok = None
         self.first_ok_after_gap = None
         self.gap_started = None
         self.stop = threading.Event()
 
+    def tcp(self):
+        try:
+            with socket.create_connection((self.host, self.port), timeout=0.3):
+                pass
+            return True
+        except ConnectionRefusedError:
+            return True  # the host answered (RST): it is up
+        except OSError:
+            return False  # timeout or unreachable
+
+    def ping(self):
+        command = ['ping', '-n', '-c', '1', '-W', '1', self.host]
+        return subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+    def choose(self):
+        """Pick the probe the device answers; call while the device is known to be up."""
+        for name in ('tcp', 'ping'):
+            if any(getattr(self, name)() for _ in range(3)):
+                self.method = name
+                return name
+        raise RuntimeError('the device answers neither a TCP connect to port %d nor a ping' % self.port)
+
     def run(self):
+        probe = getattr(self, self.method)
         while not self.stop.is_set():
             t = time.time()
-            try:
-                with socket.create_connection((self.host, self.port), timeout=0.3):
-                    pass
-                alive = True
-            except ConnectionRefusedError:
-                alive = True  # the host answered (RST): it is up
-            except OSError:
-                alive = False  # timeout or unreachable
-            if alive:
+            if probe():
                 if self.gap_started is not None and self.first_ok_after_gap is None:
                     self.first_ok_after_gap = t
                 self.last_ok = t
@@ -77,48 +112,121 @@ class Prober(threading.Thread):
             self.stop.wait(self.interval)
 
 
-def adapter_command(remote_out, scores, server_port):
+def adapter_command(remote_out, scores, server_port, interval_s=None, progress=False):
+    out, tag = shlex.quote(remote_out), Path(scores).stem
+    options = ' --update-interval-s %g' % interval_s if interval_s else ''
+    # With progress, standard output is the SSH session itself: one line per committed message reaches this host at
+    # once and nothing about it is written to the device's storage.
+    options += ' --progress' if progress else ' > %s/adapter_%s.json' % (out, tag)
     return (
         'mkdir -p %(out)s && IFS= read -r FALLRELAY_CAMERA_TOKEN && export FALLRELAY_CAMERA_TOKEN && '
         'python3 -c "import json,time;print(json.dumps({\'adapter_start_wall\':time.time()}))" > %(out)s/start_%(tag)s.json && '
         'exec %(py)s %(adapter)s --server http://127.0.0.1:%(port)d --camera %(cam)s --input %(csv)s '
-        '--outbox %(out)s/outbox.sqlite3 --realtime --drain-timeout 150 > %(out)s/adapter_%(tag)s.json 2> %(out)s/adapter_%(tag)s.err'
+        '--outbox %(out)s/outbox.sqlite3 --realtime --drain-timeout 150%(options)s 2> %(out)s/adapter_%(tag)s.err'
     ) % {
-        'out': shlex.quote(remote_out),
-        'tag': Path(scores).stem,
+        'out': out,
+        'tag': tag,
         'py': d2.DEVICE['python'],
         'adapter': shlex.quote(d2.DEVICE['stage'] + '/bundle/examples/any_detector_adapter.py'),
         'port': server_port,
         'cam': d2.DEVICE['camera'],
         'csv': shlex.quote(d2.DEVICE['stage'] + '/scores/' + scores),
+        'options': options,
     }
 
 
 def ssh_adapter(remote, bridge_port, token, err_path):
-    cmd = [
-        'ssh',
-        '-o',
-        'BatchMode=yes',
-        '-o',
-        'ConnectTimeout=8',
-        '-o',
-        'ServerAliveInterval=2',
-        '-o',
-        'ServerAliveCountMax=3',
-        '-o',
-        'ExitOnForwardFailure=yes',
-        '-i',
-        d2.KEY,
-        '-R',
-        f"127.0.0.1:{d2.DEVICE['tunnel_port']}:127.0.0.1:{bridge_port}",
-        d2.DEVICE['target'],
-        remote,
-    ]
+    if d2.LOCAL:
+        cmd = ['bash', '-c', remote]
+    else:
+        cmd = [
+            'ssh',
+            '-o',
+            'BatchMode=yes',
+            '-o',
+            'ConnectTimeout=8',
+            '-o',
+            'ServerAliveInterval=2',
+            '-o',
+            'ServerAliveCountMax=3',
+            '-o',
+            'ExitOnForwardFailure=yes',
+            '-i',
+            d2.KEY,
+            '-R',
+            f"127.0.0.1:{d2.DEVICE['tunnel_port']}:127.0.0.1:{bridge_port}",
+            d2.DEVICE['target'],
+            remote,
+        ]
     err = open(err_path, 'w')
     process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True)
     process.stdin.write(token + '\n')
     process.stdin.flush()
     return process, err
+
+
+def capture_progress(process, path):
+    """Copy the adapter's progress lines (one per committed message) to `path`, with this host's arrival time."""
+
+    def run():
+        with path.open('a') as f:
+            for line in process.stdout:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                f.write(json.dumps({'host_wall': time.time(), **record}) + '\n')
+                f.flush()
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+
+def configure_device(name, root, bridge_port, local):
+    """Fill d2.DEVICE and d2.KEY: the lab device `name` of setup.json, or this host for a rehearsal."""
+    if local:
+        d2.LOCAL = True
+        d2.DEVICE.update(
+            device='host',
+            target=None,
+            home=str(root / 'device'),
+            original=str(d2.ROOT / 'edge'),
+            python=sys.executable,
+            gate_port=d2.port(),
+            tunnel_port=bridge_port,
+        )
+        return
+    setup = json.loads(d2.SETUP_PATH.read_text())
+    d2.KEY = setup['ssh_key']
+    lab = next((d for d in setup['devices'] if name in (None, d['device'])), None)
+    if lab is None:
+        raise SystemExit('no device %r in %s' % (name, d2.SETUP_PATH))
+    d2.DEVICE.update({k: lab[k] for k in ('device', 'camera', 'target', 'home', 'original', 'python')})
+
+
+def overlay_repo_code(root):
+    """Replace the event modules of the staged bundle with this repository's and record their hashes."""
+    import hashlib
+
+    pack = io.BytesIO()
+    hashes = {}
+    with tarfile.open(fileobj=pack, mode='w') as t:
+        for folder, name in REPO_CODE:
+            source = d2.ROOT / folder / name
+            t.add(source, arcname=name, filter=lambda entry: None if '__pycache__' in entry.name else entry)
+            for path in sorted(source.rglob('*')) if source.is_dir() else [source]:
+                if path.is_file() and '__pycache__' not in path.parts:
+                    hashes[str(path.relative_to(d2.ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    bundle = shlex.quote(d2.DEVICE['stage'] + '/bundle')
+    d2.ssh(
+        'rm -rf %s/migrations && tar -C %s -xf -' % (bundle, bundle),
+        input=pack.getvalue(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=120,
+    )
+    (root / 'repo_code.json').write_text(json.dumps(hashes, indent=2) + '\n')
 
 
 def wait_device_settled(note, min_uptime_s=90.0, timeout=600):
@@ -173,7 +281,7 @@ print(json.dumps(report))
 '''
 
 
-def one_repeat(root, case, bridge_port, token, prober):
+def one_repeat(root, case, bridge_port, token, prober, interval_s, pull_after_s, kill=False):
     out = root / case
     out.mkdir()
     remote_out = d2.DEVICE['stage'] + '/runs/' + case
@@ -188,6 +296,8 @@ def one_repeat(root, case, bridge_port, token, prober):
     # Phase 1: link dead, adapter fills its outbox, operator pulls the power. After a reboot the device's network
     # flaps for up to a minute, so wait until it has been up for a while and answers.
     wait_device_settled(note)
+    # A repeat starts with an empty outbox, also when an interrupted attempt left one behind.
+    d2.ssh('rm -rf ' + shlex.quote(remote_out), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
     d2.gate_start()
     d2.gate_cut(True)
     note(kind='gate_cut')
@@ -195,39 +305,75 @@ def one_repeat(root, case, bridge_port, token, prober):
     device_wall = float(d2.ssh_text('date +%s.%N'))
     note(kind='clock_before', device_minus_host_s=device_wall - (host_before + time.time()) / 2)
     process, err = ssh_adapter(
-        adapter_command(remote_out, 'lying_still.csv', d2.DEVICE['gate_port']),
+        adapter_command(remote_out, 'lying_still.csv', d2.DEVICE['gate_port'], interval_s, progress=True),
         bridge_port,
         token,
         out / 'ssh_phase1.log',
     )
+    reader = capture_progress(process, out / 'progress.jsonl')
     started = time.time()
-    prober.gap_started = prober.first_ok_after_gap = None
-    note(kind='adapter_started', host_started_at=started)
+    if prober:
+        prober.gap_started = prober.first_ok_after_gap = None
+    note(
+        kind='adapter_started',
+        host_started_at=started,
+        interval_s=interval_s,
+        liveness_probe=prober.method if prober else None,
+    )
+    if not kill:
+        print(case, 'adapter started; the cue to pull the power comes in %.0f s' % pull_after_s, flush=True)
     cued = False
+    killed_at = None
     while process.poll() is None:
-        if not cued and time.time() - started >= PULL_AFTER_S:
+        if not cued and time.time() - started >= pull_after_s:
             cued = True
             note(kind='power_cue')
-            print(
-                f'\a\n>>> {case}: PULL THE POWER OF THE DEVICE NOW (outbox has been filling for {PULL_AFTER_S:.0f} s) <<<\n',
-                flush=True,
-            )
+            if kill:  # rehearsal: the adapter is stopped instead; the storage keeps everything
+                process.kill()
+                killed_at = time.time()
+                if not d2.LOCAL:  # the remote adapter ends at its next progress line; make sure before going on
+                    d2.ssh(
+                        "sleep 3; pkill -f '[a]ny_detector_adapter.py'; sleep 1; true",
+                        stdout=subprocess.PIPE,
+                        timeout=30,
+                    )
+            else:
+                print(
+                    f'\a\n>>> {case}: PULL THE POWER OF THE DEVICE NOW (outbox has been filling for {pull_after_s:.0f} s) <<<\n',
+                    flush=True,
+                )
         if time.time() - started > 600:
             raise RuntimeError(case + ': the device was not powered off within 10 min')
         time.sleep(0.2)
     err.close()
+    reader.join(timeout=5)
+    if not cued:
+        raise RuntimeError(case + ': the adapter ended before the power cue (see ssh_phase1.log on this host)')
     time.sleep(1.0)
-    power_off_at = prober.last_ok
+    power_off_at = killed_at if kill else prober.last_ok
+    if power_off_at is None:
+        raise RuntimeError(case + ': the liveness probe never got an answer, so the power loss cannot be dated')
     note(kind='ssh_session_ended', returncode=process.returncode, power_off_at=power_off_at)
-    print(case, 'SSH session ended; last answer from the device at +%.1f s' % (power_off_at - started), flush=True)
-    # Wait for the device to come back: a success recorded after the SSH session died.
-    prober.gap_started = time.time()
-    prober.first_ok_after_gap = None
-    while prober.first_ok_after_gap is None:
-        if time.time() - power_off_at > 900:
-            raise RuntimeError(case + ': device did not answer within 15 min of the power loss')
-        time.sleep(0.5)
-    note(kind='port_back', first_ok_after_gap=prober.first_ok_after_gap)
+    reported = len((out / 'progress.jsonl').read_text().splitlines())
+    print(
+        case,
+        'SSH session ended; last answer from the device at +%.1f s;' % (power_off_at - started),
+        reported,
+        'messages reported as committed',
+        flush=True,
+    )
+    if kill:
+        note(kind='port_back', first_ok_after_gap=time.time())
+    else:
+        print(case, 'plug the power back in now; waiting for the device to boot', flush=True)
+        # Wait for the device to come back: a success recorded after the SSH session died.
+        prober.gap_started = time.time()
+        prober.first_ok_after_gap = None
+        while prober.first_ok_after_gap is None:
+            if time.time() - power_off_at > 900:
+                raise RuntimeError(case + ': device did not answer within 15 min of the power loss')
+            time.sleep(0.5)
+        note(kind='port_back', first_ok_after_gap=prober.first_ok_after_gap)
     ssh_ready = wait_ssh()
     host_after = time.time()
     device_wall = float(d2.ssh_text('date +%s.%N'))
@@ -241,7 +387,9 @@ def one_repeat(root, case, bridge_port, token, prober):
         post['integrity_check'],
         'rows in outbox',
         len(post['rows']),
-        'uptime %.0f s' % post['uptime_s'],
+        'of',
+        reported,
+        'reported; uptime %.0f s' % post['uptime_s'],
         flush=True,
     )
     resend_and_fetch(root, case, bridge_port, token, note)
@@ -280,8 +428,6 @@ def resend_and_fetch(root, case, bridge_port, token, note):
                 raise
             note(kind='fetch_retry', attempt=attempt + 1)
             time.sleep(5)
-    import tarfile
-
     with tarfile.open(tar) as t:
         for m in t:
             if not (out / m.name).resolve().is_relative_to(out.resolve()):
@@ -318,7 +464,12 @@ def analyze(root):
     requests = [
         json.loads(l) for l in (root / 'server_requests.jsonl').read_text().splitlines() if '"/api/edge_event"' in l
     ]
-    report = {'root': root.name, 'repeats': {}}
+    settings_path = root / 'settings.json'
+    report = {
+        'root': root.name,
+        'settings': json.loads(settings_path.read_text()) if settings_path.exists() else None,
+        'repeats': {},
+    }
     with psycopg.connect(
         make_conninfo(dbinfo['conninfo'], options='-c search_path=' + dbinfo['schema']), row_factory=dict_row
     ) as db:
@@ -335,6 +486,27 @@ def analyze(root):
             last = max(created) if created else None
             lost_window = power_off - last if last else None
             run_id = rows[0]['event_uid'].split(':')[0] if rows else None
+            # Messages the adapter reported as committed (progress.jsonl, absent in the trials of 1 November) that
+            # are not in the outbox after the reboot. A report still in transit at the power loss is not counted.
+            progress = folder / 'progress.jsonl'
+            reported = [json.loads(l) for l in progress.read_text().splitlines()] if progress.exists() else []
+            committed = None
+            if reported:
+                survived = {r['message_seq'] for r in rows}
+                lost = [x['committed'] for x in reported if x['committed'] not in survived]
+                final_wall = reported[-1]['wall']
+                committed = {
+                    'reported': len(reported),
+                    'lost': len(lost),
+                    'lost_seq_range': [lost[0], lost[-1]] if lost else None,
+                    'lost_are_the_latest': lost
+                    == [x['committed'] for x in reported if lost and x['committed'] >= lost[0]],
+                    # device clock: from the last surviving commit to the last reported commit
+                    'lost_span_s': round(final_wall - last, 2) if lost and last else 0.0,
+                    'reported_in_last_second': sum(x['wall'] > final_wall - 1.0 for x in reported),
+                    'last_report_before_power_off_s': round(power_off - reported[-1]['host_wall'], 2),
+                    'survived_but_not_reported': len(survived - {x['committed'] for x in reported}),
+                }
             con = sqlite3.connect('file:' + str(folder / 'outbox.sqlite3') + '?mode=ro', uri=True)
             final = [
                 dict(zip(('seq', 'kind', 'created_at', 'acked_at', 'attempts'), r))
@@ -345,7 +517,7 @@ def analyze(root):
             con.close()
             ev = db.execute('SELECT * FROM events WHERE run_id=%s', (run_id,)).fetchall() if run_id else []
             al = db.execute('SELECT * FROM alerts WHERE event_id=%s', (ev[0]['id'],)).fetchone() if ev else None
-            receipts = (
+            confirmations = (
                 db.execute(
                     'SELECT message_seq,kind,received_at FROM edge_event_receipts WHERE event_uid=%s ORDER BY received_at,message_seq',
                     (rows[0]['event_uid'],),
@@ -353,7 +525,7 @@ def analyze(root):
                 if rows
                 else []
             )
-            seqs = [r['message_seq'] for r in receipts]
+            seqs = [r['message_seq'] for r in confirmations]
             resent_open = next(
                 (
                     r
@@ -378,6 +550,7 @@ def analyze(root):
                 'estimated_lost_messages': max(0, int((lost_window - interval) // interval))
                 if (lost_window is not None and interval)
                 else None,
+                'committed_messages': committed,
                 'final_outbox': {
                     'rows': len(final),
                     'unacked': sum(r['acked_at'] is None for r in final),
@@ -385,8 +558,8 @@ def analyze(root):
                 },
                 'server': {
                     'events': len(ev),
-                    'receipts': len(receipts),
-                    'receipts_in_order': seqs == sorted(seqs)
+                    'confirmations': len(confirmations),
+                    'confirmations_in_order': seqs == sorted(seqs)
                     and len(seqs) == len(set(seqs))
                     and len(seqs) == len(rows) + 1,  # survivors + the runtime_stop close
                     'close_reason': ev[0]['close_reason'] if ev else None,
@@ -415,10 +588,16 @@ def analyze(root):
             'last commit %.1f s before power off' % (r['last_committed_before_power_off_s'] or -1),
             'est. lost',
             r['estimated_lost_messages'],
+            'counted lost %s of %s reported'
+            % (
+                (r['committed_messages']['lost'], r['committed_messages']['reported'])
+                if r['committed_messages']
+                else ('-', '-')
+            ),
             '| server',
-            r['server']['receipts'],
-            'receipts in order',
-            r['server']['receipts_in_order'],
+            r['server']['confirmations'],
+            'confirmations in order',
+            r['server']['confirmations_in_order'],
             'age_source',
             r['server']['age_source'],
             'mode',
@@ -431,21 +610,39 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', type=Path, required=True)
     ap.add_argument('--repeats', type=int, default=3)
+    ap.add_argument('--device', help='device name in setup.json (default: its first entry)')
+    ap.add_argument(
+        '--interval-s',
+        type=float,
+        default=2.0,
+        help='seconds between update messages (deployed: 2); 0.05 adds one message per 0.1 s input row',
+    )
+    ap.add_argument(
+        '--pull-after-s', type=float, default=PULL_AFTER_S, help='when the operator is told to pull the power'
+    )
+    ap.add_argument(
+        '--repo-code',
+        action='store_true',
+        help="use this repository's event modules on the device instead of its installed bundle's",
+    )
+    ap.add_argument('--local', action='store_true', help='rehearse on this host; SIGKILL stands in for the power loss')
+    ap.add_argument(
+        '--kill', action='store_true', help='rehearse on the device: end the adapter, do not wait for a power loss'
+    )
     ap.add_argument('--analyze', action='store_true', help='only summarise a finished root')
     ap.add_argument(
         '--resume',
         action='store_true',
-        help='continue an interrupted root: same schema and stage, missing repeats only',
+        help='continue an interrupted root: same schema, stage and settings, missing repeats only',
     )
     a = ap.parse_args()
     root = a.root.resolve()
     if a.analyze:
         return analyze(root)
     if (root / 'database.json').exists() and not a.resume:
-        print('root exists: resuming it (same schema and stage, missing repeats only)', flush=True)
+        print('root exists: resuming it (same schema, stage and settings, missing repeats only)', flush=True)
         a.resume = True
     import hashlib
-    import os
     import secrets
     import shutil
     import signal
@@ -455,18 +652,37 @@ def main():
     if a.resume:
         from psycopg.conninfo import make_conninfo
 
+        settings = json.loads((root / 'settings.json').read_text())
         cfg = json.loads((root / 'server_config.json').read_text())
         bridge_port = cfg['port']
+        configure_device(settings['device'], root, bridge_port, settings['local'])
         schema = json.loads((root / 'database.json').read_text())['schema']
         scoped = make_conninfo(conninfo, options='-c search_path=' + schema)
         d2.DEVICE['stage'] = d2.DEVICE['home'] + '/Workspace/fig6_ntu_benchmark/' + root.name
         (root / 'failure.json').unlink(missing_ok=True)
+        # The controller may have changed since the root was started: keep what this resumption runs.
+        again = root / 'code_snapshot' / ('resumed_%d' % time.time())
+        again.mkdir()
+        for path in (Path(__file__), D2DIR / 'd2_controller.py', d2.ADAPTER):
+            shutil.copy2(path, again / path.name)
     else:
+        bridge_port = d2.port()
+        configure_device(a.device, root, bridge_port, a.local)
+        settings = {
+            'device': None if a.local else d2.DEVICE['device'],
+            'local': a.local,
+            'kill': a.kill or a.local,
+            'interval_s': a.interval_s,
+            'pull_after_s': a.pull_after_s,
+            'repo_code': a.repo_code,
+            'repeats': a.repeats,
+        }
         root.mkdir(parents=True)
+        (root / 'settings.json').write_text(json.dumps(settings, indent=2) + '\n')
         write_idle()
         (root / 'code_snapshot').mkdir()
-    for path in (Path(__file__), D2DIR / 'd2_controller.py', d2.ADAPTER, d2.LINK_GATE, d2.BENCHMARK_SERVER):
-        shutil.copy2(path, root / 'code_snapshot' / path.name)
+        for path in (Path(__file__), D2DIR / 'd2_controller.py', d2.ADAPTER, d2.LINK_GATE, d2.BENCHMARK_SERVER):
+            shutil.copy2(path, root / 'code_snapshot' / path.name)
         (root / 'code_hashes.json').write_text(
             json.dumps(
                 {
@@ -483,13 +699,12 @@ def main():
             )
             + '\n'
         )
-        bridge_port = d2.port()
         schema, scoped = d2.create_schema(conninfo, root)
         cfg = {
             'schema_version': 1,
             'host': '127.0.0.1',
             'port': bridge_port,
-            'cameras': [{'id': '1', 'label': 'Pi 5 adapter (D3)'}],
+            'cameras': [{'id': d2.DEVICE['camera'], 'label': d2.DEVICE['device'] + ' adapter (D3)'}],
             'database_url_env': 'BENCHMARK_DATABASE_URL',
             'archive_dir': str(root / 'decision_logs_archive'),
             'clip_dir': str(root / 'clips'),
@@ -524,10 +739,10 @@ def main():
         stderr=log,
         start_new_session=True,
     )
-    prober = Prober(d2.DEVICE['target'].split('@')[1])
+    prober = None if d2.LOCAL else Prober(d2.DEVICE['target'].split('@')[1])
     try:
         d2.wait_url(bridge + '/benchmark/time', api)
-        token = d2.request(bridge + '/api/admin/cameras/1/token', secret, 'POST', {})['token']
+        token = d2.request(bridge + '/api/admin/cameras/%s/token' % d2.DEVICE['camera'], secret, 'POST', {})['token']
         if a.resume:
             print(
                 'RESUMING',
@@ -543,9 +758,20 @@ def main():
                 json.dumps({'device': json.loads(d2.ssh_text(d2.UPTIME)), 'host_now': time.time()}, indent=2) + '\n'
             )
             result = d2.stage(root)
-            print('STAGED bundle', result['manifest'].get('bundle_id'), flush=True)
-        prober.start()
-        for k in range(a.repeats):
+            if settings['repo_code']:
+                overlay_repo_code(root)
+            print(
+                'STAGED on',
+                d2.DEVICE['device'],
+                'bundle',
+                result['manifest'].get('bundle_id'),
+                '+ repository event modules' if settings['repo_code'] else '',
+                flush=True,
+            )
+        if prober:
+            print('liveness probe of', d2.DEVICE['device'] + ':', prober.choose(), flush=True)
+            prober.start()
+        for k in range(settings['repeats']):
             case = f'cut{k + 1}'
             if (root / case / 'post_boot.json').exists():
                 if not (root / case / f'adapter_{Path(IDLE).stem}.json').exists():
@@ -554,14 +780,19 @@ def main():
                 continue
             if (root / case).exists():
                 shutil.rmtree(root / case)
-            one_repeat(root, case, bridge_port, token, prober)
+            one_repeat(
+                root,
+                case,
+                bridge_port,
+                token,
+                prober,
+                settings['interval_s'],
+                settings['pull_after_s'],
+                settings['kill'],
+            )
             time.sleep(5)
         (root / 'completed.json').write_text(
-            json.dumps(
-                {'completed_at': time.time(), 'repeats': a.repeats, 'pull_after_s': PULL_AFTER_S, 'schema': schema},
-                indent=2,
-            )
-            + '\n'
+            json.dumps({'completed_at': time.time(), **settings, 'schema': schema}, indent=2) + '\n'
         )
         analyze(root)
     except BaseException as exc:
@@ -570,7 +801,8 @@ def main():
         )
         raise
     finally:
-        prober.stop.set()
+        if prober:
+            prober.stop.set()
         try:
             d2.gate_stop()
         except Exception:

@@ -1,0 +1,6 @@
+{"wall": 1794382056.1058705, "kind": "device_settled", "uptime_s": 1609.34}
+{"wall": 1794382058.055235, "kind": "gate_cut"}
+{"wall": 1794382058.3580208, "kind": "clock_before", "device_minus_host_s": 0.14680266380310059}
+{"wall": 1794382058.3586013, "kind": "adapter_started", "host_started_at": 1794382058.3585992, "interval_s": 0.05}
+{"wall": 1794382098.4242508, "kind": "power_cue"}
+{"wall": 1794382111.6546257, "kind": "ssh_session_ended", "returncode": 255, "power_off_at": null}

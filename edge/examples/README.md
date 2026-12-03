@@ -26,6 +26,8 @@ Input columns: `t_s` (seconds, increasing), `score` (0–1), `eligible` (1 when 
 the score to count), `upright` and `lying` (1/0, or empty when the fall detector cannot say). `--input -` reads JSON
 lines with the same keys from standard input, so a live fall detector can pipe into the adapter. `--realtime` paces the
 rows by `t_s`; otherwise they are processed as fast as the bridge accepts them.
+`--update-interval-s` sets how often an open event sends an update (default 2 s, the deployed value), and
+`--progress` prints one JSON line per message as soon as it is committed to the outbox.
 
 What the adapter does not do: it sends no heartbeats (`/api/edge_result`), because a heartbeat declares the run
 identity of our fall detector's model bundle (pose, LPN and TCN hashes) that another fall detector cannot truthfully claim. The

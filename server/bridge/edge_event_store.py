@@ -24,7 +24,7 @@ class EventConflict(ValueError):
 
 class EdgeEventStore:
     def __init__(
-        self, events, max_live_age_s=120, delivery_enabled=False, stale_age_s=3600, hold_s=5, review_reminder_s=600
+        self, events, max_live_age_s=120, delivery_enabled=False, stale_age_s=0, hold_s=5, review_reminder_s=600
     ):
         self.db, self.lock = events._db, events._lock
         self.max_live_age_s = max_live_age_s

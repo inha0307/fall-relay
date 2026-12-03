@@ -1,7 +1,7 @@
 # Evidence for the Fall-Relay article
 
 
-This page gives the operating point and event rule of our fall detector (Table E1), the full conditions and observations of the deterministic checks (Table E2) and the per-slot processing-time distributions of the replay trials (Figure E1). The accuracy of our fall detector on NTU RGB+D is reported in Section 3.4 of the article and in [edge/MODEL.md](../../edge/MODEL.md). The accompanying files are aggregated measurements (CSV and JSON), check reports and the browser verification record; no video, clip, image of a person or database file is included.
+This page gives the operating point and event rule of our fall detector (Table E1), the full conditions and observations of the deterministic checks (Table E2) and the per-slot processing-time distributions of the replay trials (Figure E1). The accuracy of our fall detector on NTU RGB+D is reported in Section 2.3 of the article and in [edge/MODEL.md](../../edge/MODEL.md). The accompanying files are aggregated measurements (CSV and JSON), check reports and the browser verification record; no video, clip, image of a person or database file is included.
 
 ## Table E1. Fall detector operating point and event rule
 
@@ -29,7 +29,7 @@ Server host of the trials: the laboratory workstation that also runs the bridge 
 
 ## Table E2. Deterministic checks: conditions and observations
 
-**Table E2.** Full conditions, observations and scope of the checks summarised in Table 2 of the article (SoftwareX submission). All 29 check scripts passed on 27 October 2026 (local time; the report records 2026-10-27T10:49 UTC) in an isolated environment with temporary databases; `server/bridge/run_checks.py --report` writes the report included with this page.
+**Table E2.** Full conditions, observations and scope of the checks summarised in Table 2 of the article (SoftwareX submission). All 30 check scripts passed on 3 December 2026 (the report records 2026-12-03T14:00 UTC) in an isolated environment with temporary databases; `server/bridge/run_checks.py --report` writes the report included with this page.
 
 | Check | Condition | Observed result | Scope |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Server host of the trials: the laboratory workstation that also runs the bridge 
 | B1 Concurrent handling | Two threads acknowledge one alert; late receipt; invalid outcome | One success, one HTTP 409; no state regression; invalid outcome 422, valid outcome stored | API and store level; no real concurrent browsers |
 | B2 Stream resumption | Paged log reads; SSE reader interrupted and resumed; store reopened | 1,102 log rows received exactly once: 507 distinct cursors before the interruption and rows 508–1,102 after resumption; camera isolation and resynchronisation after an unknown cursor | Log rows, not 1,102 distinct alerts |
 | B3 Role and camera scope | Other camera's alert; viewer acknowledgement; another user's receipt | Expected 403/404 responses; stream isolated per camera | Trusted identity injected; not a security audit |
-| C1 Late arrival (policy v2) | Late open held for the event's latest state; recovered / still open / closed otherwise; hold timeout; resend with other headers; bridge restart during hold; reboot cases (age unknown, clock unset, queued before power loss); old device without headers | Manual review only for a late event that ended in recovery (or a stale unknown outcome); every other late event live; no demotion after settling; one quiet review reminder; settled across a restart (`tests/test_late_arrival_v2.py`, `tests/test_notification_policy.py`) | Server classification in a temporary PostgreSQL schema; browser behaviour verified once in Chromium with synthetic streams and virtual time (`late_alert_policy/browser.mjs`) |
+| C1 Late arrival (policy v2) | Late open held for the event's latest state; recovered / still open / closed otherwise; hold timeout; resend with other headers; bridge restart during hold; reboot cases (age unknown, clock unset, queued before power loss); old device without headers | Manual review only for a late event that ended in recovery (or, with the optional stale age set, an unknown outcome older than it; without it such an event stays live); every other late event live; no demotion after settling; one quiet review reminder; settled across a restart (`tests/test_late_arrival_v2.py`, `tests/test_notification_policy.py`) | Server classification in a temporary PostgreSQL schema; browser behaviour verified once in Chromium with synthetic streams and virtual time (`late_alert_policy/browser.mjs`) |
 
 ## Figure E1. Per-slot processing time
 
@@ -151,6 +151,52 @@ synchronised) and the adapter resent within 20 s of boot. With the synced-clock 
 existed, the age was unknown and the alert was live as well. All resent messages were stored once and in sequence
 order (`d3_summary.json`, `timeline.jsonl` per repeat).
 
+## Power loss with ten messages per second (11 November 2026)
+
+The trials of 1 November committed one message every 2 s, so at most one message fell into the last second before
+the power loss and a loss of that second could not show. `power_loss/dense_pi5/` and `power_loss/dense_pi4/` repeat
+the `sync_thread` setting with ten messages per second on the Raspberry Pi 5 and the Raspberry Pi 4, five power
+losses each: with `--interval-s 0.05` every 0.1 s row of `lying_still.csv` adds an update message, and the operator
+pulled the USB-C cable about 45 s in. The adapter reported every message over its SSH session as soon as it was
+committed (`--progress`; `progress.jsonl` holds each report with the host's arrival time), so the lost messages are
+counted, not estimated: a message is lost when it was reported as committed and is absent from the outbox after the
+reboot (`post_boot.json`). Both devices ran the event modules of the
+development tree of that day (`--repo-code`, hashes in `repo_code.json`), because the bundle installed on the Pi 4
+predates v1.1.0. `decision_engine.py`, `event_bridge_v2.py` and `edge_event_contract.py` are those of v1.1.0;
+`edge_outbox.py` and `edge_event_runtime.py` differ from v1.1.0 only in the name of one variable (`confirmation`
+for `receipt`), and the summaries of these trials use the same word for the receipts that the server stored. The host
+dated the power loss by a TCP connect to a closed port on the Pi 5 and by ping on the Pi 4, which does not answer
+such connects.
+
+| Device | Repeat | Power loss after start | Reported as committed | In the outbox after reboot | Lost | Span of the lost messages | Database |
+|---|---|---|---|---|---|---|---|
+| Pi 5 | cut1 | 46.6 s | 441 | 432 | 9 | 0.9 s | intact |
+| Pi 5 | cut2 | 44.9 s | 425 | 420 | 5 | 0.5 s | intact |
+| Pi 5 | cut3 | 44.9 s | 426 | 417 | 9 | 0.9 s | intact |
+| Pi 5 | cut4 | 43.8 s | 413 | 407 | 6 | 0.6 s | intact |
+| Pi 5 | cut5 | 44.8 s | 424 | 420 | 4 | 0.4 s | intact |
+| Pi 4 | cut1 | 42.6 s | 398 | 396 | 2 | 0.2 s | intact |
+| Pi 4 | cut2 | 48.7 s | 461 | 457 | 4 | 0.4 s | intact |
+| Pi 4 | cut3 | 47.1 s | 445 | 437 | 8 | 0.8 s | intact |
+| Pi 4 | cut4 | 48.8 s | 460 | 457 | 3 | 0.3 s | intact |
+| Pi 4 | cut5 | 45.6 s | 429 | 426 | 3 | 0.3 s | intact |
+| Both | 10 | | 4,322 | 4,269 | 53 (1.2 %) | at most 0.9 s | intact |
+
+In every repeat the lost messages were the most recent ones (no gap in the surviving sequence), at most 9 messages
+or 0.9 s of commits, and the open of the event survived. After the reboot the adapter closed the event as
+`runtime_stop` and resent every surviving message; the bridge stored each of them and the close once and in
+sequence order, dated the event from `decided_at` (the wall clock was 21 days behind on the Pi 5 and 28 to 40 min
+behind on the Pi 4) and classified the alert live (`d3_summary.json`).
+
+At the deployed rate of one message per 2 s, the same window means that a power loss can cost the latest message
+when it was committed within about the last second, and that message can be the open of a new event.
+
+`dense_pi4/aborted_cut1/` is the first attempt on the Pi 4. The power was pulled, but the controller stopped
+because its liveness probe got no answer from this device (the ping fallback was added afterwards), so the time of
+the power loss was not recorded and the resend did not run. The outbox was read after the reboot, before anything
+else used it: 8 of 415 reported messages were lost, a span of 0.8 s (`aborted_summary.json`). It is not one of the
+five repeats above. The address of the lab's time source in its chrony record is redacted.
+
 ## Broker-based baseline (24 November 2026)
 
 `baseline_mqtt/` holds the comparison with a baseline built on a message broker (Table 3 of the article). The device
@@ -210,6 +256,7 @@ this test.
 | `link_loss/pi5_gated_v1.1.0/…`: the same files as the v1.0.0 folders | Aggregates and timing records of the v1.1.0 link-loss trial on the Pi 5 (no control device) |
 | `late_alert_policy/d2/`: `d2_summary.json`, `d2_messages.csv`, `run.json`, `lying_still/`, `recovered_in_cut/`, `lying_still.csv`, `recovered_in_cut.csv`, `make_d2_scores.py`, `d2_controller.py`, `analyze_d2.py` | The two late-arrival cases on the device (policy version 2): records, the hand-written score sequences and the scripts that ran and analysed them |
 | `power_loss/`: `d3_power_loss.py`, `normal/`, `full/`, `sync_thread/` (each: `d3_summary.json`, `completed.json`, `cut*/timeline.jsonl`, `post_boot.json`, `adapter_idle.json`) | The power-loss trials of the device outbox under three sync settings: timeline of each repeat, the outbox rows that survived, integrity check, resend result |
+| `power_loss/dense_pi5/`, `power_loss/dense_pi4/` (each: `d3_summary.json`, `completed.json`, `settings.json`, `repo_code.json`, `cut*/timeline.jsonl`, `post_boot.json`, `adapter_idle.json`, `progress.jsonl`; `dense_pi4/aborted_cut1/`) | The power-loss trials with ten messages per second on both devices: every message the adapter reported as committed, the outbox after the reboot, and the summary that counts the lost messages |
 | `processing_time_cdf.pdf`, `.png` | Figure E1 as vector PDF and 600 dpi PNG |
 | `external_detectors/ambianic_results.json`, `umafall_results.json`, `sources.txt` | Results per recording of the two inputs written by others, and the versions of their sources |
 | `load/load_results.json` | Report of the load test: machine, settings and one entry per number of cameras |

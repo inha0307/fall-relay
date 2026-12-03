@@ -1,0 +1,11 @@
+{
+  "completed_at": 1794383829.7620254,
+  "device": "pi4",
+  "local": false,
+  "kill": false,
+  "interval_s": 0.05,
+  "pull_after_s": 40.0,
+  "repo_code": true,
+  "repeats": 5,
+  "schema": "bench_015736d49c7a"
+}

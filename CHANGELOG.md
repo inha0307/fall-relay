@@ -2,6 +2,27 @@
 
 Each release is archived on Zenodo; the DOI 10.5281/zenodo.23719976 resolves to the latest version.
 
+## 1.4.0 — 2026-12-03
+
+- Late-arrival policy: an alert whose event ended without a recovery (input lost, maximum age or runtime stop) is
+  now live however old the event is, because the person may still be down. The stale threshold that made such an
+  alert manual review after 1 h is optional and off by default; set `edge_event_stale_age_s` to `3600` in the
+  server configuration to keep the earlier behaviour.
+- Evidence: power-loss trials with ten messages per second on the Raspberry Pi 5 and the Raspberry Pi 4, five power
+  losses each (11 November 2026). Of 4,322 messages reported as committed, 53 were lost, each time the most recent
+  ones and at most 0.9 s of them; the outbox database stayed intact and every surviving message was stored once and
+  in order after the reboot ([docs/evidence/README.md](docs/evidence/README.md)). These are the trials of row D3 of
+  Table 2 of the article; versions 1.1.0 to 1.3.0 held only the earlier trials with one message per 2 s.
+- `edge/examples/any_detector_adapter.py`: `--update-interval-s` sets the interval of update messages and
+  `--progress` prints one line per message as soon as it is committed to the outbox.
+- `docs/evidence/power_loss/d3_power_loss.py`: reads the device from `setup.json` (`--device`), sets the message
+  interval and the time of the cue, counts the lost messages from the adapter's progress reports, can run the
+  repository's event modules on the device (`--repo-code`), falls back to ping when a device does not answer the
+  liveness probe, and has two rehearsal modes that pull no power (`--local`, `--kill`).
+- `docs/evidence/late_alert_policy/d2/`: `idle.csv`, which the power-loss check uses after the reboot, is included;
+  stopping the link gate no longer ends the SSH session that issues the command.
+- No change to the edge runtime or the web application.
+
 ## 1.3.0 — 2026-12-03
 
 - Detectors written by others: [edge/examples/external_detectors](edge/examples/external_detectors) connects the

@@ -191,7 +191,8 @@ def gate_start():
 def gate_stop():
     try:
         ssh(
-            'pkill -f link_gate.py; rm -f ' + shlex.quote(DEVICE['stage'] + '/gate/cut') + '; true',
+            # [l]: the pattern must not match this command's own shell, which pkill -f would kill as well
+            "pkill -f '[l]ink_gate.py'; rm -f " + shlex.quote(DEVICE['stage'] + '/gate/cut') + '; true',
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=20,

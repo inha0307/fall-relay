@@ -1,0 +1,19 @@
+{
+  "note": "First Pi 4 attempt: the power was pulled, but the controller stopped because the liveness probe (TCP connect to a closed port) got no answer from this device, so the time of the power loss was not recorded and the resend phase did not run. The outbox was read after the reboot, before anything else used it.",
+  "reported": 415,
+  "survived": 407,
+  "lost": 8,
+  "lost_seq_range": [
+    408,
+    415
+  ],
+  "lost_span_s": 0.8,
+  "integrity_check": [
+    "ok"
+  ],
+  "kinds_survived": {
+    "open": 1,
+    "update": 406,
+    "close": 0
+  }
+}

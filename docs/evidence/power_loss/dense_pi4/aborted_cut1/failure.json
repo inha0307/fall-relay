@@ -1,0 +1,5 @@
+{
+  "at": 1794382111.6647654,
+  "error": "unsupported operand type(s) for -: 'NoneType' and 'float'",
+  "type": "TypeError"
+}

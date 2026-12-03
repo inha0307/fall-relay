@@ -1,0 +1,304 @@
+{
+  "root": "d3_20261111_dense_pi5",
+  "settings": {
+    "device": "pi5",
+    "local": false,
+    "kill": false,
+    "interval_s": 0.05,
+    "pull_after_s": 40.0,
+    "repo_code": true,
+    "repeats": 5
+  },
+  "repeats": {
+    "cut1": {
+      "power_off_after_start_s": 46.6,
+      "device_back_after_s": 43.6,
+      "clock_device_minus_host_s": {
+        "before": 0.08787775039672852,
+        "after_boot": -1818500.425872326
+      },
+      "chrony_after_boot": [
+        "Reference ID    : 7F7F0101 ()",
+        "Stratum         : 10",
+        "Ref time (UTC)  : Wed Oct 21 06:20:44 2026",
+        "System time     : 0.000000000 seconds fast of NTP time"
+      ],
+      "boot_id_changed": true,
+      "integrity_check": [
+        "ok"
+      ],
+      "survived_messages": 432,
+      "last_committed_before_power_off_s": 0.91,
+      "message_interval_s": 0.1,
+      "estimated_lost_messages": 8,
+      "committed_messages": {
+        "reported": 441,
+        "lost": 9,
+        "lost_seq_range": [
+          433,
+          441
+        ],
+        "lost_are_the_latest": true,
+        "lost_span_s": 0.9,
+        "reported_in_last_second": 10,
+        "last_report_before_power_off_s": 0.01,
+        "survived_but_not_reported": 0
+      },
+      "final_outbox": {
+        "rows": 433,
+        "unacked": 0,
+        "kinds": {
+          "open": 1,
+          "update": 431,
+          "close": 1
+        }
+      },
+      "server": {
+        "events": 1,
+        "confirmations": 433,
+        "confirmations_in_order": true,
+        "close_reason": "runtime_stop",
+        "age_source": "decided_wall",
+        "event_age_on_arrival_ms": 92872,
+        "late_arrival": 0,
+        "open_age_header_ms": null,
+        "open_backlog_header": 432,
+        "notification_mode": "live",
+        "classification_reason": "ONGOING",
+        "event_started_at_minus_decided_s": 0.0
+      }
+    },
+    "cut2": {
+      "power_off_after_start_s": 44.9,
+      "device_back_after_s": 41.8,
+      "clock_device_minus_host_s": {
+        "before": 0.09556865692138672,
+        "after_boot": -1819496.4967420101
+      },
+      "chrony_after_boot": [
+        "Reference ID    : 7F7F0101 ()",
+        "Stratum         : 10",
+        "Ref time (UTC)  : Wed Oct 21 06:20:42 2026",
+        "System time     : 0.000000000 seconds fast of NTP time"
+      ],
+      "boot_id_changed": true,
+      "integrity_check": [
+        "ok"
+      ],
+      "survived_messages": 420,
+      "last_committed_before_power_off_s": 0.43,
+      "message_interval_s": 0.1,
+      "estimated_lost_messages": 3,
+      "committed_messages": {
+        "reported": 425,
+        "lost": 5,
+        "lost_seq_range": [
+          421,
+          425
+        ],
+        "lost_are_the_latest": true,
+        "lost_span_s": 0.5,
+        "reported_in_last_second": 11,
+        "last_report_before_power_off_s": -0.08,
+        "survived_but_not_reported": 0
+      },
+      "final_outbox": {
+        "rows": 421,
+        "unacked": 0,
+        "kinds": {
+          "open": 1,
+          "update": 419,
+          "close": 1
+        }
+      },
+      "server": {
+        "events": 1,
+        "confirmations": 421,
+        "confirmations_in_order": true,
+        "close_reason": "runtime_stop",
+        "age_source": "decided_wall",
+        "event_age_on_arrival_ms": 88746,
+        "late_arrival": 0,
+        "open_age_header_ms": null,
+        "open_backlog_header": 420,
+        "notification_mode": "live",
+        "classification_reason": "ONGOING",
+        "event_started_at_minus_decided_s": 0.0
+      }
+    },
+    "cut3": {
+      "power_off_after_start_s": 44.9,
+      "device_back_after_s": 43.8,
+      "clock_device_minus_host_s": {
+        "before": 0.08024716377258301,
+        "after_boot": -1819665.948666811
+      },
+      "chrony_after_boot": [
+        "Reference ID    : 7F7F0101 ()",
+        "Stratum         : 10",
+        "Ref time (UTC)  : Wed Oct 21 06:20:42 2026",
+        "System time     : 0.000000000 seconds fast of NTP time"
+      ],
+      "boot_id_changed": true,
+      "integrity_check": [
+        "ok"
+      ],
+      "survived_messages": 417,
+      "last_committed_before_power_off_s": 0.78,
+      "message_interval_s": 0.1,
+      "estimated_lost_messages": 6,
+      "committed_messages": {
+        "reported": 426,
+        "lost": 9,
+        "lost_seq_range": [
+          418,
+          426
+        ],
+        "lost_are_the_latest": true,
+        "lost_span_s": 0.9,
+        "reported_in_last_second": 10,
+        "last_report_before_power_off_s": -0.13,
+        "survived_but_not_reported": 0
+      },
+      "final_outbox": {
+        "rows": 418,
+        "unacked": 0,
+        "kinds": {
+          "open": 1,
+          "update": 416,
+          "close": 1
+        }
+      },
+      "server": {
+        "events": 1,
+        "confirmations": 418,
+        "confirmations_in_order": true,
+        "close_reason": "runtime_stop",
+        "age_source": "decided_wall",
+        "event_age_on_arrival_ms": 90703,
+        "late_arrival": 0,
+        "open_age_header_ms": null,
+        "open_backlog_header": 417,
+        "notification_mode": "live",
+        "classification_reason": "ONGOING",
+        "event_started_at_minus_decided_s": 0.0
+      }
+    },
+    "cut4": {
+      "power_off_after_start_s": 43.8,
+      "device_back_after_s": 46.0,
+      "clock_device_minus_host_s": {
+        "before": 0.08071279525756836,
+        "after_boot": -1819835.0019695759
+      },
+      "chrony_after_boot": [
+        "Reference ID    : 7F7F0101 ()",
+        "Stratum         : 10",
+        "Ref time (UTC)  : Wed Oct 21 06:20:43 2026",
+        "System time     : 0.000000000 seconds fast of NTP time"
+      ],
+      "boot_id_changed": true,
+      "integrity_check": [
+        "ok"
+      ],
+      "survived_messages": 407,
+      "last_committed_before_power_off_s": 0.64,
+      "message_interval_s": 0.1,
+      "estimated_lost_messages": 5,
+      "committed_messages": {
+        "reported": 413,
+        "lost": 6,
+        "lost_seq_range": [
+          408,
+          413
+        ],
+        "lost_are_the_latest": true,
+        "lost_span_s": 0.6,
+        "reported_in_last_second": 11,
+        "last_report_before_power_off_s": 0.03,
+        "survived_but_not_reported": 0
+      },
+      "final_outbox": {
+        "rows": 408,
+        "unacked": 0,
+        "kinds": {
+          "open": 1,
+          "update": 406,
+          "close": 1
+        }
+      },
+      "server": {
+        "events": 1,
+        "confirmations": 408,
+        "confirmations_in_order": true,
+        "close_reason": "runtime_stop",
+        "age_source": "decided_wall",
+        "event_age_on_arrival_ms": 91812,
+        "late_arrival": 0,
+        "open_age_header_ms": null,
+        "open_backlog_header": 407,
+        "notification_mode": "live",
+        "classification_reason": "ONGOING",
+        "event_started_at_minus_decided_s": 0.0
+      }
+    },
+    "cut5": {
+      "power_off_after_start_s": 44.8,
+      "device_back_after_s": 41.3,
+      "clock_device_minus_host_s": {
+        "before": 0.07863068580627441,
+        "after_boot": -1820002.3447051048
+      },
+      "chrony_after_boot": [
+        "Reference ID    : 7F7F0101 ()",
+        "Stratum         : 10",
+        "Ref time (UTC)  : Wed Oct 21 06:20:42 2026",
+        "System time     : 0.000000000 seconds fast of NTP time"
+      ],
+      "boot_id_changed": true,
+      "integrity_check": [
+        "ok"
+      ],
+      "survived_messages": 420,
+      "last_committed_before_power_off_s": 0.28,
+      "message_interval_s": 0.1,
+      "estimated_lost_messages": 1,
+      "committed_messages": {
+        "reported": 424,
+        "lost": 4,
+        "lost_seq_range": [
+          421,
+          424
+        ],
+        "lost_are_the_latest": true,
+        "lost_span_s": 0.4,
+        "reported_in_last_second": 10,
+        "last_report_before_power_off_s": -0.13,
+        "survived_but_not_reported": 0
+      },
+      "final_outbox": {
+        "rows": 421,
+        "unacked": 0,
+        "kinds": {
+          "open": 1,
+          "update": 419,
+          "close": 1
+        }
+      },
+      "server": {
+        "events": 1,
+        "confirmations": 421,
+        "confirmations_in_order": true,
+        "close_reason": "runtime_stop",
+        "age_source": "decided_wall",
+        "event_age_on_arrival_ms": 88436,
+        "late_arrival": 0,
+        "open_age_header_ms": null,
+        "open_backlog_header": 420,
+        "notification_mode": "live",
+        "classification_reason": "ONGOING",
+        "event_started_at_minus_decided_s": 0.0
+      }
+    }
+  }
+}

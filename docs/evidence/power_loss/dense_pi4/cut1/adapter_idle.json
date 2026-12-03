@@ -1,0 +1,1 @@
+{"run_id": "fd3b2f8fffe04582a7fce3295414f5cc", "rows": 100, "events_opened": 0, "events_closed": 0, "outbox": {"outbox_pending": 0, "outbox_oldest_s": 0, "outbox_blocked": 0, "outbox_error": null, "outbox_synced_ago_s": 0.996, "outbox_unsynced": true}}

@@ -106,7 +106,7 @@ from the same input. The benchmark procedure is in [`edge/ntu_benchmark/README.m
 ## Limitations
 
 1. **False alarms in daily activities.** On NTU most false alarms came from picking up an object (A006) and staggering
-   (A042); lying down and long stillness are absent from NTU, so behaviour on them is known only from operation.
+   (A042); lying down and prolonged inactivity are absent from NTU, so behaviour on them is known only from operation.
 2. **NTU sequences are short clips, not monitoring time.** False alarms are counted per sequence of a few seconds.
 3. **Late detections are not counted.** A clip ends about 0.9 s after impact, which bounds the detection time.
 4. **Reference times are rule-generated**, not human annotations.

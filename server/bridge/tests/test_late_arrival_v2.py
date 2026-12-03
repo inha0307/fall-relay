@@ -13,7 +13,8 @@ C9 age unknown after a reboot, closed with recovery -> manual review (LATE_RECOV
 C10 opened after a reboot before the wall clock was set -> live, detection time taken from the device age
 C11 queued before a power loss, sent after the reboot: runtime_stop -> live; recovered -> manual review
 C12 the same with the device's word that its clock was synchronised at the open: decided_at used as is
-Also: an outcome unknown older than the stale threshold -> manual review (STALE_UNKNOWN); a recent open is classified
+Also: with the optional stale threshold set, an outcome unknown older than it -> manual review (STALE_UNKNOWN), and
+without it (the default) -> live however old; a recent open is classified
 at once even with a backlog; an old device without transport headers is held and settled by its close.
 """
 
@@ -161,7 +162,8 @@ def scenarios(events, fixtures):
     assert dispatch(events, id) == 'queued' and alerts.get(id, None)['late_arrival'] == 1
     results['C2'] = id
 
-    # C3: late and closed for another reason -> live (OUTCOME_UNKNOWN); beyond the stale threshold -> manual review.
+    # C3: late and closed for another reason -> live (OUTCOME_UNKNOWN); beyond the stale threshold, which this store
+    # sets to 3600 s, -> manual review.
     for reason, age, mode, code in (
         ('track_lost', 400, LIVE, OUTCOME_UNKNOWN),
         ('timeout', 900, LIVE, OUTCOME_UNKNOWN),
@@ -180,6 +182,22 @@ def scenarios(events, fixtures):
         row = expect(alerts, id, mode, code)
         assert row['suppression_reason'] == ('stale_unknown' if mode == MANUAL_REVIEW else None)
         results[f'C3:{reason}:{age}'] = id
+
+    # The stale threshold is off by default: an outcome unknown then stays live however old the event is.
+    default = EdgeEventStore(events, 120, delivery_enabled=True, hold_s=5, review_reminder_s=600)
+    assert default.stale_age_s == 0
+    d = Device(fixtures)
+    id = default.receive(
+        d.message('open', 1, 'ALERT', t - 7200), now=t, transport={'event_age_ms': 7_200_000, 'event_backlog': 1}
+    )['alert_id']
+    default.receive(
+        d.message('close', 2, 'COOLDOWN', t - 7170, 'runtime_stop'),
+        now=t + 0.1,
+        transport={'event_age_ms': 7_200_100, 'event_backlog': 0},
+    )
+    row = expect(alerts, id, LIVE, OUTCOME_UNKNOWN)
+    assert row['suppression_reason'] is None
+    results['C3:runtime_stop:7200:no_stale_threshold'] = id
 
     # C4: opened right after a restore, before re-calibration: the clock sample is the failure value.
     d = Device(fixtures)

@@ -492,7 +492,7 @@ def create_app(config: dict) -> FastAPI:
         store,
         config.get('edge_event_max_live_age_s', 120),
         delivery_enabled=alerts_enabled,
-        stale_age_s=config.get('edge_event_stale_age_s', 3600),
+        stale_age_s=config.get('edge_event_stale_age_s', 0),
         hold_s=config.get('edge_event_classify_hold_s', 5),
         review_reminder_s=config.get('alert_review_reminder_s', 600),
     )

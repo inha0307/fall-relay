@@ -167,8 +167,8 @@ The server classifies from the **latest state of the event it knows**, not from 
 | `open` or `update` (the event is still open) | any | `live` | `ONGOING` |
 | `close`, reason `recovered` | ≤ 120 s | `live` | `RECOVERED_RECENT` |
 | `close`, reason `recovered` | > 120 s or unknown | `manual_review` | `LATE_RECOVERED` |
-| `close`, reason `track_lost`, `timeout` or `runtime_stop` | ≤ 3600 s or unknown | `live` | `OUTCOME_UNKNOWN` |
-| `close`, reason `track_lost`, `timeout` or `runtime_stop` | > 3600 s | `manual_review` | `STALE_UNKNOWN` |
+| `close`, reason `track_lost`, `timeout` or `runtime_stop` | any or unknown | `live` | `OUTCOME_UNKNOWN` |
+| the same, only when `edge_event_stale_age_s` is set (off by default) | older than that setting | `manual_review` | `STALE_UNKNOWN` |
 | the latest state did not arrive within the hold | — | `live` | `HOLD_TIMEOUT` |
 
 **When.** The `open` is classified at once when the event is at most 120 s old or when the device reports no later
@@ -192,7 +192,7 @@ and in `alert_log` as `classified`. A manual-review alert that nobody has acknow
 (`alert_review_reminder_s`) gets one quiet reminder (`review_reminded_at`, `alert_log` action `review_reminded`); the
 browser shows a notification without a tone.
 
-**Thresholds** are server settings: `edge_event_max_live_age_s` (120), `edge_event_stale_age_s` (3600),
+**Thresholds** are server settings: `edge_event_max_live_age_s` (120), `edge_event_stale_age_s` (0 = off),
 `edge_event_classify_hold_s` (5), `alert_review_reminder_s` (600).
 
 **Why.** A fall reported minutes late may already have ended, or the person may still be on the floor; a long lie is

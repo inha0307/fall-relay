@@ -23,6 +23,10 @@ Input: CSV with a header. Columns: t_s (seconds, increasing), score (0-1), eligi
 person was visible for the score to count), upright (0/1 or empty), lying (0/1 or empty). `-` reads JSON
 lines with the same keys from standard input. Rows are processed as fast as they arrive unless --realtime
 is given, which sleeps according to t_s.
+
+Output: one JSON report on standard output when the input has ended. With --progress, one JSON line per event
+message is printed before it, as soon as that message is committed to the outbox (used by the power-loss test in
+docs/evidence/power_loss to know which messages existed when the device lost power).
 """
 
 import argparse
@@ -40,7 +44,7 @@ sys.path.insert(0, str(EDGE))
 sys.path.append(str(EDGE.parent / "server" / "bridge"))
 
 from decision_engine import DecisionEngine, DecisionParams  # noqa: E402
-from event_bridge_v2 import EventBridgeV2  # noqa: E402
+from event_bridge_v2 import UPDATE_INTERVAL_S, EventBridgeV2  # noqa: E402
 
 
 def read_rows(source):
@@ -82,7 +86,18 @@ def main():
     parser.add_argument("--n", type=int, default=5, help="window length in slots (deployed: 5)")
     parser.add_argument("--m", type=int, default=3, help="eligible slots needed among the last n (deployed: 3)")
     parser.add_argument("--cooldown-s", type=float, default=0.0, help="cooldown after close (deployed: 0)")
+    parser.add_argument(
+        "--update-interval-s",
+        type=float,
+        default=UPDATE_INTERVAL_S,
+        help="seconds between update messages of an open event (deployed: 2)",
+    )
     parser.add_argument("--drain-timeout", type=float, default=30.0, help="seconds to wait for receipts at the end")
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="print one JSON line per event message as soon as it is committed to the outbox",
+    )
     args = parser.parse_args()
 
     token = os.environ.get(args.token_env)
@@ -92,7 +107,24 @@ def main():
     engine = DecisionEngine(params)
     run_id = uuid.uuid4().hex
     headers = {"X-Camera-Token": token}
-    bridge = EventBridgeV2(args.outbox, args.server, str(args.camera), run_id, engine, headers)
+    bridge = EventBridgeV2(
+        args.outbox, args.server, str(args.camera), run_id, engine, headers, update_interval_s=args.update_interval_s
+    )
+    if args.progress:
+        record = bridge.box.record
+
+        def record_and_report(*positional, **named):
+            payload = record(*positional, **named)  # returns after the local commit
+            line = {
+                "committed": payload["message_seq"],
+                "event_uid": payload["event_uid"],
+                "kind": payload["kind"],
+                "wall": time.time(),
+            }
+            print(json.dumps(line), flush=True)
+            return payload
+
+        bridge.box.record = record_and_report
     base_ns = time.monotonic_ns()
     opened = closed = rows = 0
     started = time.monotonic()

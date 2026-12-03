@@ -121,11 +121,12 @@ def load_server_config(path):
             }
         )
     config['cameras'] = normalized
-    # Late-arrival policy (notification_policy.py): the late threshold, the stale threshold for events whose
-    # outcome is unknown, the hold for a late open while its later messages arrive, and the review reminder.
+    # Late-arrival policy (notification_policy.py): the late threshold, the optional stale threshold for events
+    # whose outcome is unknown (0 = off, the default: such an alert stays live), the hold for a late open while its
+    # later messages arrive, and the review reminder.
     for key, default, low, high in (
         ('edge_event_max_live_age_s', 120, 1, 3600),
-        ('edge_event_stale_age_s', 3600, 60, 7 * 86400),
+        ('edge_event_stale_age_s', 0, 0, 7 * 86400),
         ('edge_event_classify_hold_s', 5, 0, 60),
         ('alert_review_reminder_s', 600, 0, 86400),
     ):
@@ -138,6 +139,6 @@ def load_server_config(path):
         ):
             raise ValueError(f'invalid {key}')
         config[key] = float(value)
-    if config['edge_event_stale_age_s'] <= config['edge_event_max_live_age_s']:
-        raise ValueError('edge_event_stale_age_s must exceed edge_event_max_live_age_s')
+    if 0 < config['edge_event_stale_age_s'] <= config['edge_event_max_live_age_s']:
+        raise ValueError('edge_event_stale_age_s must be 0 (off) or exceed edge_event_max_live_age_s')
     return config

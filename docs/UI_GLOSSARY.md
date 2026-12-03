@@ -45,7 +45,7 @@ they differ from the label.
 | States | Pending · Delivered · Acknowledged · Resolved · Expired |
 | Delivered | A browser stored a receipt; it does not mean a person saw it |
 | Arriving | A late event whose latest state the server is still waiting for (a few seconds); shown, no sound |
-| Manual review | A late event that had already ended in recovery, or a stale event with an unknown outcome; no sound, one quiet reminder after 10 min |
+| Manual review | A late event that had already ended in recovery (or, only when the optional stale age is set, an older event with an unknown outcome); no sound, one quiet reminder after 10 min |
 | Outcomes | Fall confirmed · False alarm (sitting / lying down / bending / other) · Uncertain |
 
 ## Terms in the article

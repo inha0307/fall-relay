@@ -1,0 +1,15 @@
+{
+  "edge/decision_engine.py": "1f7e51da669bf2ef3858944f3343259cc13364129fc246b5d3141082bcfb7edd",
+  "edge/event_bridge_v2.py": "ef22f633e09e53362f659aea44f99c363394e75aaee17ff5a58d88d7397fa04f",
+  "server/bridge/edge_outbox.py": "1a175397f57fc44569dd1156c02211bdbcaa9608c5c5840d62b265dcf4925fd3",
+  "server/bridge/edge_event_runtime.py": "ee69c0feebad2a9eed517d72f7275decab96bd7a98ebbf2f98afb4537275fe92",
+  "server/bridge/edge_event_contract.py": "2389e013511535d787bdd4915845d2d65ebcd62b2a0e4167a7e92515de25c2b1",
+  "server/bridge/schema_migrations.py": "fea47d0bef7a84b84dc6e217b999857adb6ac84f26756f6f6f269a77b6a0b5a5",
+  "server/bridge/migrations/edge/0001_outbox.sql": "36441517219bb1f5e2c52f088fb6e030ab3a5b51963086ae3659767cdd29963d",
+  "server/bridge/migrations/edge/0002_runtime_recovery.sql": "3c1654d0b51df3d5eb41784a1226282395d3ba03e915fb02258f8ec362979821",
+  "server/bridge/migrations/edge/0003_event_origin.sql": "6c28b80ca5fe9c015aeaea8a529f61bf038407b8cc44ef0c4ac4cb433ed49f9f",
+  "server/bridge/migrations/edge/0004_origin_clock.sql": "8b36868820f9e37be67d39d4d1e24c6fe6ba615a3a6e3a7600d23d76be43f1cb",
+  "server/bridge/migrations/postgres/0001_baseline.sql": "93053acc43bb8dda6d221265822702ac8ff63caf2110b4e7004d8210bd8061cd",
+  "server/bridge/migrations/postgres/0002_late_arrival_policy_v2.sql": "4cb2a9a233a70c574ce71b83519342ccb031e835c37e259c36fd4c03afb77afd",
+  "server/bridge/migrations/postgres/0003_confirmation_tables.sql": "ce21b8347577c796c373959fac39c2b540f79e7a10713b95c98f827f44964b9c"
+}
