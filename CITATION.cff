@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Fall-Relay, please cite it as below."
 title: "Fall-Relay: Edge–server software for reliable fall-event delivery and alert management"
 type: software
-version: 1.2.0
-date-released: 2026-11-24
+version: 1.3.0
+date-released: 2026-12-03
 license: AGPL-3.0-only
 repository-code: "https://github.com/inha0307/fall-relay"
 doi: 10.5281/zenodo.23719976

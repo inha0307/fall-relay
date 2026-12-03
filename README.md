@@ -110,6 +110,8 @@ not used. The generated `demo.env` holds private local demo tokens; do not publi
 | Our fall detector (code, training, evaluation; weights not distributed) | [edge/MODEL.md](edge/MODEL.md), [training/README.md](training/README.md) |
 | Raspberry Pi 5 / Pi 4 benchmark | [edge/ntu_benchmark/README.md](edge/ntu_benchmark/README.md) |
 | Synthetic demo | [server/bridge/DEMO.md](server/bridge/DEMO.md) |
+| Connecting another fall detector; a late event with the synthetic demo | [edge/examples/README.md](edge/examples/README.md) |
+| Broker-based baseline; load test (cameras per server) | [tests/baseline_mqtt/README.md](tests/baseline_mqtt/README.md), [tests/load/README.md](tests/load/README.md) |
 | Interface terms | [docs/UI_GLOSSARY.md](docs/UI_GLOSSARY.md) |
 | Evidence behind the article: fall detector operating point, check conditions and results, replay measurements | [docs/evidence/README.md](docs/evidence/README.md) |
 | Readable captures of the web application pages (hardware-free example) | [docs/screens/README.md](docs/screens/README.md) |
@@ -124,7 +126,7 @@ Repository layout:
 | `server/data/` | Runtime state, never versioned: databases, fall clips, decision logs |
 | `edge/` | Edge runtime, frozen decision and feature modules, bundle builder, deployment files, NTU benchmark |
 | `training/` | Training pipeline for the pose-lifting and fall models |
-| `tests/` | pytest entry point for all check scripts |
+| `tests/` | pytest entry point for all check scripts; broker-based baseline (`tests/baseline_mqtt/`); load test (`tests/load/`) |
 | `docs/` | Architecture, event protocol, interface glossary, article evidence (`docs/evidence/`), web screen captures (`docs/screens/`) |
 
 Running on a device additionally requires the camera packages of the OS, NCNN, LiteRT and the model files; the

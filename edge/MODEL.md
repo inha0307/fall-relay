@@ -92,11 +92,14 @@ two AI-estimated groups; the figures above use rule-generated times only.
 
 NTU RGB+D replay through the deployed bundle on the released software, clip upload off (2 × 20 min per device; median / 95th percentile; `docs/evidence/replay`):
 
-| Device | Decision rate | Processing per slot | CPU | Peak temperature |
-|---|---|---|---|---|
-| Raspberry Pi 5 (BCM2712 at 2.0 GHz as configured, 4 GB, active cooler), Camera Module 3 | 10.11 Hz | 47.6 / 61.0 ms | 26 % | 62.2 °C |
-| Raspberry Pi 4 Model B (BCM2711 at 1.8 GHz, 8 GB, armour case with two fans), Arducam IMX519 | 7.32 Hz | 129.4 / 146.6 ms | 39 % | 52.1 °C |
+| Device | Decision rate | Processing per slot | CPU while a video plays (whole trial) | Peak memory | Peak temperature |
+|---|---|---|---|---|---|
+| Raspberry Pi 5 (BCM2712 at 2.0 GHz as configured, 4 GB, active cooler), Camera Module 3 | 10.00 Hz | 47.6 / 61.0 ms | 1.9 of 4 cores, 48 % (26 %) | 226 MiB | 62.2 °C |
+| Raspberry Pi 4 Model B (BCM2711 at 1.8 GHz, 8 GB, armour case with two fans), Arducam IMX519 | 7.24 Hz | 129.4 / 146.6 ms | 2.9 of 4 cores, 73 % (39 %) | 222 MiB | 52.1 °C |
 
+The decision rate is 10 Hz times the share of the expected slots of the replayed videos that were processed. CPU is
+the runtime process, including the decoding of the 1920 × 1080 video; the whole-trial value also counts the gaps
+between videos, which carry little or no work, so it understates the load of a camera that never pauses.
 The Pi 4 misses 27.6 % of the 10 Hz slots; missed slots enter the window as invalid, so it raises fewer events
 from the same input. The benchmark procedure is in [`edge/ntu_benchmark/README.md`](ntu_benchmark/README.md).
 

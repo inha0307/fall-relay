@@ -1,0 +1,623 @@
+{
+ "description": "How many cameras one Fall-Relay server process handles: tests/load/run_load.py (README there).",
+ "machine": {
+  "logical_cpus": 32,
+  "python": "3.10.12",
+  "kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900",
+  "memory_GiB": 31.2,
+  "postgresql": "14.24 (Ubuntu 14.24-0ubuntu0.22.04.1)"
+ },
+ "storage_commit_latency_ms": {
+  "what": "PostgreSQL INSERT+COMMIT of one row in a logged table on the same cluster, 30 s, no other load (synchronous_commit on, fdatasync); the cluster lives on the WSL2 virtual disk of the test PC",
+  "p50": 28.1,
+  "p99": 65.4,
+  "max": 139.2
+ },
+ "settings": {
+  "warmup_s": 30,
+  "measure_s": 300,
+  "fall_every_s": 150,
+  "decision_hz": 10.0,
+  "hardware_report_s": 5.0,
+  "cameras_per_client_process": 8
+ },
+ "stop_rule": "stop after a level with < 99 % of heartbeats accepted or a 95th percentile above 1 s from outbox commit to receipt",
+ "not_included": "live video, event clips, more than one browser, network between devices and server",
+ "runs": [
+  {
+   "generated_at": "2026-11-25T01:56:41+0900",
+   "cameras": [
+    1,
+    10,
+    25
+   ],
+   "note": "levels 1, 10, 25, 50, 100 with the stop rule: stopped after 25 (95.7 % of heartbeats accepted)"
+  },
+  {
+   "generated_at": "2026-11-25T02:15:25+0900",
+   "cameras": [
+    15,
+    20,
+    50
+   ],
+   "note": "levels 15 and 20 to locate the limit, and 50 beyond it (--keep-going)"
+  },
+  {
+   "generated_at": "2026-11-25T02:34:02+0900",
+   "cameras": [
+    100
+   ],
+   "note": "level 100 beyond the limit (--keep-going)"
+  }
+ ],
+ "levels": [
+  {
+   "cameras": 1,
+   "client_processes": 1,
+   "heartbeats": {
+    "expected": 3000,
+    "decision_steps": 3000,
+    "sent": 3000,
+    "accepted": 3000,
+    "accepted_share": 1.0,
+    "per_camera_hz": 10.0,
+    "replaced_before_send": 0,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 3000,
+     "p50": 3.8,
+     "p95": 8.7,
+     "max": 122.9
+    }
+   },
+   "event_messages": {
+    "count": 10,
+    "commit_to_receipt_ms": {
+     "n": 10,
+     "p50": 87.7,
+     "p95": 311.7,
+     "max": 311.7
+    },
+    "commit_to_server_ms": {
+     "n": 10,
+     "p50": 26.3,
+     "p95": 48.6,
+     "max": 48.6
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 2,
+     "p50": 173.5,
+     "p95": 311.7,
+     "max": 311.7
+    },
+    "sent_more_than_once": 0,
+    "duplicate_receipts": 0,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 2,
+    "stored": 2,
+    "distinct_event_uids": 2,
+    "fall_alerts": 2,
+    "fall_alerts_on_stream": 2
+   },
+   "confirmation_to_stream_ms": {
+    "n": 2,
+    "p50": 269.2,
+    "p95": 357.8,
+    "max": 357.8
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 69,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 3000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 4.3,
+    "postgres": 1.1,
+    "clients": 1.5,
+    "machine_pct_of_all_cpus": 0.4,
+    "bridge_rss_MiB": {
+     "p50": 91,
+     "max": 91
+    }
+   },
+   "run": 1
+  },
+  {
+   "cameras": 10,
+   "client_processes": 2,
+   "heartbeats": {
+    "expected": 30000,
+    "decision_steps": 30000,
+    "sent": 29968,
+    "accepted": 29968,
+    "accepted_share": 0.9989,
+    "per_camera_hz": 9.99,
+    "replaced_before_send": 32,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 29968,
+     "p50": 27.8,
+     "p95": 40.8,
+     "max": 720.8
+    }
+   },
+   "event_messages": {
+    "count": 95,
+    "commit_to_receipt_ms": {
+     "n": 95,
+     "p50": 93.4,
+     "p95": 222.5,
+     "max": 464.1
+    },
+    "commit_to_server_ms": {
+     "n": 95,
+     "p50": 35.8,
+     "p95": 47.6,
+     "max": 53.9
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 19,
+     "p50": 187.8,
+     "p95": 238.3,
+     "max": 238.3
+    },
+    "sent_more_than_once": 0,
+    "duplicate_receipts": 0,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 19,
+    "stored": 19,
+    "distinct_event_uids": 19,
+    "fall_alerts": 19,
+    "fall_alerts_on_stream": 19
+   },
+   "confirmation_to_stream_ms": {
+    "n": 19,
+    "p50": 206.9,
+    "p95": 368.8,
+    "max": 368.8
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 690,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 30000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 48.1,
+    "postgres": 4.8,
+    "clients": 15.1,
+    "machine_pct_of_all_cpus": 2.7,
+    "bridge_rss_MiB": {
+     "p50": 94,
+     "max": 95
+    }
+   },
+   "run": 1
+  },
+  {
+   "cameras": 15,
+   "client_processes": 2,
+   "heartbeats": {
+    "expected": 45000,
+    "decision_steps": 45000,
+    "sent": 44875,
+    "accepted": 44875,
+    "accepted_share": 0.9972,
+    "per_camera_hz": 9.97,
+    "replaced_before_send": 125,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 44875,
+     "p50": 48.6,
+     "p95": 59.3,
+     "max": 1421.3
+    }
+   },
+   "event_messages": {
+    "count": 145,
+    "commit_to_receipt_ms": {
+     "n": 145,
+     "p50": 123.1,
+     "p95": 256.0,
+     "max": 2065.9
+    },
+    "commit_to_server_ms": {
+     "n": 145,
+     "p50": 32.2,
+     "p95": 52.1,
+     "max": 166.7
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 29,
+     "p50": 198.3,
+     "p95": 330.3,
+     "max": 464.8
+    },
+    "sent_more_than_once": 2,
+    "duplicate_receipts": 2,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 29,
+    "stored": 29,
+    "distinct_event_uids": 29,
+    "fall_alerts": 29,
+    "fall_alerts_on_stream": 29
+   },
+   "confirmation_to_stream_ms": {
+    "n": 29,
+    "p50": 308.7,
+    "p95": 414.5,
+    "max": 416.8
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 1035,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 45000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 76.3,
+    "postgres": 5.8,
+    "clients": 21.0,
+    "machine_pct_of_all_cpus": 4.0,
+    "bridge_rss_MiB": {
+     "p50": 96,
+     "max": 97
+    }
+   },
+   "run": 2
+  },
+  {
+   "cameras": 20,
+   "client_processes": 3,
+   "heartbeats": {
+    "expected": 60000,
+    "decision_steps": 60000,
+    "sent": 59853,
+    "accepted": 59853,
+    "accepted_share": 0.9976,
+    "per_camera_hz": 9.98,
+    "replaced_before_send": 147,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 59853,
+     "p50": 62.9,
+     "p95": 78.1,
+     "max": 976.1
+    }
+   },
+   "event_messages": {
+    "count": 190,
+    "commit_to_receipt_ms": {
+     "n": 190,
+     "p50": 137.5,
+     "p95": 282.6,
+     "max": 534.0
+    },
+    "commit_to_server_ms": {
+     "n": 190,
+     "p50": 36.4,
+     "p95": 50.2,
+     "max": 215.6
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 38,
+     "p50": 255.6,
+     "p95": 321.6,
+     "max": 505.6
+    },
+    "sent_more_than_once": 0,
+    "duplicate_receipts": 0,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 38,
+    "stored": 38,
+    "distinct_event_uids": 38,
+    "fall_alerts": 38,
+    "fall_alerts_on_stream": 38
+   },
+   "confirmation_to_stream_ms": {
+    "n": 38,
+    "p50": 280.7,
+    "p95": 453.4,
+    "max": 462.8
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 1380,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 60000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 101.8,
+    "postgres": 7.4,
+    "clients": 26.7,
+    "machine_pct_of_all_cpus": 5.2,
+    "bridge_rss_MiB": {
+     "p50": 98,
+     "max": 99
+    }
+   },
+   "run": 2
+  },
+  {
+   "cameras": 25,
+   "client_processes": 4,
+   "heartbeats": {
+    "expected": 75000,
+    "decision_steps": 75000,
+    "sent": 71751,
+    "accepted": 71751,
+    "accepted_share": 0.9567,
+    "per_camera_hz": 9.57,
+    "replaced_before_send": 3248,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 71751,
+     "p50": 102.7,
+     "p95": 116.3,
+     "max": 1520.6
+    }
+   },
+   "event_messages": {
+    "count": 235,
+    "commit_to_receipt_ms": {
+     "n": 235,
+     "p50": 178.7,
+     "p95": 342.1,
+     "max": 2096.8
+    },
+    "commit_to_server_ms": {
+     "n": 235,
+     "p50": 26.5,
+     "p95": 52.0,
+     "max": 1799.1
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 47,
+     "p50": 319.8,
+     "p95": 363.9,
+     "max": 2096.8
+    },
+    "sent_more_than_once": 1,
+    "duplicate_receipts": 1,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 47,
+    "stored": 47,
+    "distinct_event_uids": 47,
+    "fall_alerts": 47,
+    "fall_alerts_on_stream": 47
+   },
+   "confirmation_to_stream_ms": {
+    "n": 47,
+    "p50": 313.9,
+    "p95": 598.4,
+    "max": 1186.3
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 1725,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 75000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 128.2,
+    "postgres": 9.4,
+    "clients": 31.8,
+    "machine_pct_of_all_cpus": 6.1,
+    "bridge_rss_MiB": {
+     "p50": 100,
+     "max": 102
+    }
+   },
+   "run": 1
+  },
+  {
+   "cameras": 50,
+   "client_processes": 7,
+   "heartbeats": {
+    "expected": 150000,
+    "decision_steps": 150000,
+    "sent": 67688,
+    "accepted": 67688,
+    "accepted_share": 0.4513,
+    "per_camera_hz": 4.51,
+    "replaced_before_send": 82315,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 67688,
+     "p50": 220.8,
+     "p95": 254.3,
+     "max": 488.1
+    }
+   },
+   "event_messages": {
+    "count": 470,
+    "commit_to_receipt_ms": {
+     "n": 470,
+     "p50": 344.1,
+     "p95": 593.4,
+     "max": 733.3
+    },
+    "commit_to_server_ms": {
+     "n": 470,
+     "p50": 87.8,
+     "p95": 341.0,
+     "max": 469.4
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 94,
+     "p50": 520.3,
+     "p95": 595.4,
+     "max": 628.7
+    },
+    "sent_more_than_once": 0,
+    "duplicate_receipts": 0,
+    "outbox_pending_at_end": 0
+   },
+   "events": {
+    "opened": 94,
+    "stored": 94,
+    "distinct_event_uids": 94,
+    "fall_alerts": 94,
+    "fall_alerts_on_stream": 94
+   },
+   "confirmation_to_stream_ms": {
+    "n": 94,
+    "p50": 524.0,
+    "p95": 2967.0,
+    "max": 5222.9
+   },
+   "stream_errors": 0,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 3449,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 150000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 126.4,
+    "postgres": 9.6,
+    "clients": 68.3,
+    "machine_pct_of_all_cpus": 7.1,
+    "bridge_rss_MiB": {
+     "p50": 104,
+     "max": 106
+    }
+   },
+   "run": 2
+  },
+  {
+   "cameras": 100,
+   "client_processes": 13,
+   "heartbeats": {
+    "expected": 300000,
+    "decision_steps": 300000,
+    "sent": 38390,
+    "accepted": 38390,
+    "accepted_share": 0.128,
+    "per_camera_hz": 1.28,
+    "replaced_before_send": 261608,
+    "errors": 0,
+    "error_examples": [],
+    "request_ms": {
+     "n": 38390,
+     "p50": 698.2,
+     "p95": 1401.7,
+     "max": 2432.7
+    }
+   },
+   "event_messages": {
+    "count": 935,
+    "commit_to_receipt_ms": {
+     "n": 752,
+     "p50": 69680.8,
+     "p95": 256942.8,
+     "max": 329245.8
+    },
+    "commit_to_server_ms": {
+     "n": 801,
+     "p50": 21488.9,
+     "p95": 251916.8,
+     "max": 327248.2
+    },
+    "open_commit_to_receipt_ms": {
+     "n": 167,
+     "p50": 11237.6,
+     "p95": 193384.2,
+     "max": 254550.3
+    },
+    "sent_more_than_once": 510,
+    "duplicate_receipts": 461,
+    "outbox_pending_at_end": 207
+   },
+   "events": {
+    "opened": 187,
+    "stored": 187,
+    "distinct_event_uids": 187,
+    "fall_alerts": 187,
+    "fall_alerts_on_stream": 187
+   },
+   "confirmation_to_stream_ms": {
+    "n": 187,
+    "p50": 6795.7,
+    "p95": 20266.4,
+    "max": 23694.3
+   },
+   "stream_errors": 8,
+   "watchdog_alerts": {},
+   "hardware_reports": {
+    "sent": 6898,
+    "errors": 0
+   },
+   "client_step_lag_ms": {
+    "n": 300000,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+   },
+   "cpu_pct_of_one_core": {
+    "bridge": 73.4,
+    "postgres": 7.1,
+    "clients": 159.6,
+    "machine_pct_of_all_cpus": 8.0,
+    "bridge_rss_MiB": {
+     "p50": 115,
+     "max": 119
+    }
+   },
+   "run": 3
+  }
+ ]
+}

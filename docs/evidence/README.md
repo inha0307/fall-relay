@@ -59,11 +59,11 @@ second the Raspberry Pi 5. In each folder `linkcut_summary.json` is the output o
 `linkcut_events.csv` has one row per event decided during the measurement (decision time, whether it fell in a cut,
 server and browser receipt, late-arrival classification, receipt order, attempts); `linkcut_outbox_series.csv` is the
 1-s series of messages pending in each device's outbox; `cuts.jsonl` and `schedule.json` are the controller's timing
-records. `link_loss/outbox_backlog.png` is Fig. 6 of the v1.0.0 article draft (both trials); `link_loss/outbox_backlog_v1.1.0.png` is Fig. 6 of the article (the v1.1.0 trial).
+records. `link_loss/outbox_backlog_v1.1.0.png` is Fig. 6 of the article (the v1.1.0 trial).
 
 | Gated device | Pi 4 | Pi 5 |
 |---|---|---|
-| Processed slots / expected (achieved rate) | 3,968 / 5,489 (7.31 Hz) | 5,489 / 5,489 (10.11 Hz) |
+| Processed slots / expected (achieved rate) | 3,968 / 5,489 (7.23 Hz) | 5,489 / 5,489 (10.00 Hz) |
 | Events decided in the measurement / during the cuts | 36 / 9 (8 + 1) | 38 / 9 (8 + 1) |
 | Events stored at the server / duplicates / blocked messages | 36 / 0 / 0 | 38 / 0 / 0 |
 | Outbox messages / attempts / timed-out attempts (all during cuts) | 72 / 137 / 65 | 86 / 152 / 66 |
@@ -74,6 +74,10 @@ records. `link_loss/outbox_backlog.png` is Fig. 6 of the v1.0.0 article draft (b
 | Live alerts received by the browser | 26 of 26 | 29 of 29 |
 | Receipts in sequence order for every event | yes | yes |
 | Control device: events decided / stored / at browser; retried messages | Pi 5: 38 / 38 / 38; 0 | Pi 4: 32 / 32 / 32; 0 |
+
+The achieved rate is 10 Hz times the share of the expected slots that were processed. Versions before 1.3.0 divided
+the processed slots by the video seconds; because the expected slots are rounded up per video, that gave 10.11 Hz for
+a device that processed every slot (and 7.31 Hz for the Pi 4). The JSON files keep the earlier field.
 
 In each trial the nine events decided during a cut were classified for manual review: eight because the clock
 calibration taken at the decision failed while the link was dead (recorded round trip 60 s, the failure value), one
@@ -96,7 +100,7 @@ below had changed how the outbox syncs its log.
 
 | v1.1.0 trial, Pi 5 gated | |
 |---|---|
-| Processed slots / expected (achieved rate) | 5,489 / 5,489 (10.11 Hz) |
+| Processed slots / expected (achieved rate) | 5,489 / 5,489 (10.00 Hz) |
 | Events decided in the measurement / during the cuts | 38 / 9 (8 + 1) |
 | Events stored at the server / duplicates / blocked messages | 38 / 0 / 0 |
 | Outbox messages / attempts / timed-out attempts (all during cuts) | 84 / 149 / 65 |
@@ -167,6 +171,28 @@ Every scenario was run twice on the same host with the same result (`baseline_re
 `baseline_results_repeat.json`, with the log of every process). The 30 Fall-Relay check scripts passed on the same
 host (`fall_relay_checks_same_host.json`); their A1 and A2 cover the corresponding faults.
 
+## Detectors written by others (25 November 2026)
+
+Two inputs that the authors did not make were connected through the score adapter, with no change to the server. The
+scripts and the method are described in [edge/examples/README.md](../../edge/examples/README.md).
+
+| Input | Recordings | Recordings with an event | Events opened | Events stored by the server | Alerts | Messages left in an outbox |
+|---|---|---|---|---|---|---|
+| Ambianic fall detector on the five sample videos of its repository | 5 | 1 | 1 | 1 | 1 | 0 |
+| Threshold rule on the waist accelerometer of UMAFall (617 of the 746 recordings have one) | 189 falls, 428 activities of daily living | 174 falls, 3 activities | 177 | 177 | 177 | 0 |
+
+`external_detectors/sources.txt` gives the commit of the Ambianic repository and the checksum of the UMAFall archive.
+The counts show that the 178 events were delivered and raised alerts; they do not measure the accuracy of either input.
+
+## Cameras per server (25 November 2026)
+
+`load/load_results.json` is the report of the load test [tests/load](../../tests/load/README.md): synthetic cameras
+that send at the device rates to one server process on a desktop PC. Up to 20 cameras the server accepted at least
+99.7 % of the heartbeats, and every event reached it, raised one alert and appeared on the alert stream; with 25 cameras
+it accepted 95.7 % of the heartbeats. Live video, event clips and a network between the devices and the server were not
+part of the test. The README of the test gives the table of all levels and the conditions. The article does not report
+this test.
+
 ## Files
 
 | File | Content |
@@ -179,9 +205,11 @@ host (`fall_relay_checks_same_host.json`); their A1 and A2 cover the correspondi
 | `checks/fall-relay-checks.json` | Report of the 30 check scripts |
 | `link_loss/pi4_gated/…`, `link_loss/pi5_gated/…`: `linkcut_summary.json`, `linkcut_events.csv`, `linkcut_outbox_series.csv`, `cuts.jsonl`, `schedule.json`, `uptime_start.json`, `unrelated_services.json`, `completed.json` | Aggregates and timing records of the two link-loss trials (one row per event, 1-s outbox series, cut times) |
 | `link_loss/link_gate.py`, `analyze_linkcut.py` | The TCP gate run on the device and the analysis script that produced the aggregates |
-| `link_loss/outbox_backlog.png`, `outbox_backlog_v1.1.0.png` | Outbox backlog figures: the two v1.0.0 trials, and the v1.1.0 trial that is Fig. 6 of the article (600 dpi PNG) |
+| `link_loss/outbox_backlog_v1.1.0.png` | Outbox backlog of the v1.1.0 trial, Fig. 6 of the article (600 dpi PNG) |
 | `late_alert_policy/browser.mjs`, `browser-verification.json` | Browser verification of the late-arrival policy |
 | `link_loss/pi5_gated_v1.1.0/…`: the same files as the v1.0.0 folders | Aggregates and timing records of the v1.1.0 link-loss trial on the Pi 5 (no control device) |
 | `late_alert_policy/d2/`: `d2_summary.json`, `d2_messages.csv`, `run.json`, `lying_still/`, `recovered_in_cut/`, `lying_still.csv`, `recovered_in_cut.csv`, `make_d2_scores.py`, `d2_controller.py`, `analyze_d2.py` | The two late-arrival cases on the device (policy version 2): records, the hand-written score sequences and the scripts that ran and analysed them |
 | `power_loss/`: `d3_power_loss.py`, `normal/`, `full/`, `sync_thread/` (each: `d3_summary.json`, `completed.json`, `cut*/timeline.jsonl`, `post_boot.json`, `adapter_idle.json`) | The power-loss trials of the device outbox under three sync settings: timeline of each repeat, the outbox rows that survived, integrity check, resend result |
 | `processing_time_cdf.pdf`, `.png` | Figure E1 as vector PDF and 600 dpi PNG |
+| `external_detectors/ambianic_results.json`, `umafall_results.json`, `sources.txt` | Results per recording of the two inputs written by others, and the versions of their sources |
+| `load/load_results.json` | Report of the load test: machine, settings and one entry per number of cameras |

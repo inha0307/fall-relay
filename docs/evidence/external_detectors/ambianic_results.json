@@ -1,0 +1,75 @@
+{
+ "summary": {
+  "detector": "ambianic",
+  "inputs": 5,
+  "completed": 5,
+  "seconds": 26.7,
+  "events_opened": 1,
+  "events_at_server": 1,
+  "alerts": 1,
+  "outbox_pending_at_end": 0,
+  "by_class": {
+   "video": {
+    "inputs": 5,
+    "with_event": 1
+   }
+  }
+ },
+ "inputs": [
+  {
+   "input": "video_1.mp4",
+   "class": "video",
+   "detector_rc": 0,
+   "adapter_rc": 0,
+   "steps": 48,
+   "events_opened": 0,
+   "events_at_server": 0,
+   "alerts": 0,
+   "outbox_pending": 0
+  },
+  {
+   "input": "video_2.mp4",
+   "class": "video",
+   "detector_rc": 0,
+   "adapter_rc": 0,
+   "steps": 49,
+   "events_opened": 0,
+   "events_at_server": 0,
+   "alerts": 0,
+   "outbox_pending": 0
+  },
+  {
+   "input": "video_3.mp4",
+   "class": "video",
+   "detector_rc": 0,
+   "adapter_rc": 0,
+   "steps": 49,
+   "events_opened": 0,
+   "events_at_server": 0,
+   "alerts": 0,
+   "outbox_pending": 0
+  },
+  {
+   "input": "video_4.mp4",
+   "class": "video",
+   "detector_rc": 0,
+   "adapter_rc": 0,
+   "steps": 146,
+   "events_opened": 0,
+   "events_at_server": 0,
+   "alerts": 0,
+   "outbox_pending": 0
+  },
+  {
+   "input": "video_5.mp4",
+   "class": "video",
+   "detector_rc": 0,
+   "adapter_rc": 0,
+   "steps": 72,
+   "events_opened": 1,
+   "events_at_server": 1,
+   "alerts": 1,
+   "outbox_pending": 0
+  }
+ ]
+}

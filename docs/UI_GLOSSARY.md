@@ -1,6 +1,7 @@
 # Fall-Relay UI glossary
 
-Every screen, the documentation and the paper use these terms. Internal keys are shown where
+Every screen and the documentation use these terms; the words that differ in the article are listed under
+"Terms in the article". Internal keys are shown where
 they differ from the label.
 
 ## Product, navigation and roles
@@ -46,6 +47,19 @@ they differ from the label.
 | Arriving | A late event whose latest state the server is still waiting for (a few seconds); shown, no sound |
 | Manual review | A late event that had already ended in recovery, or a stale event with an unknown outcome; no sound, one quiet reminder after 10 min |
 | Outcomes | Fall confirmed · False alarm (sitting / lying down / bending / other) · Uncertain |
+
+## Terms in the article
+
+The article uses plainer words for some terms of the screens, the documentation and the code.
+
+| Article | Screens, documentation and code |
+|---|---|
+| Time step | Slot |
+| Inference rate; target inference rate | Decision rate; design rate |
+| Confirmation (of a stored message) | Receipt |
+| High-urgency alert | An alert notified at once (`notification_mode` `live`) |
+| Low-urgency alert | Manual review (`notification_mode` `manual_review`) |
+| Server | The bridge (server API), its PostgreSQL database and the web application |
 
 ## Writing rules
 

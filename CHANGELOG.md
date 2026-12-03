@@ -2,6 +2,24 @@
 
 Each release is archived on Zenodo; the DOI 10.5281/zenodo.23719976 resolves to the latest version.
 
+## 1.3.0 — 2026-12-03
+
+- Detectors written by others: [edge/examples/external_detectors](edge/examples/external_detectors) connects the
+  open-source Ambianic fall detector and a threshold rule on the waist accelerometer of the UMAFall dataset through the
+  score adapter, with no change to the server. All 178 events that they opened were stored and raised alerts
+  ([docs/evidence/external_detectors](docs/evidence/external_detectors)).
+- Load test: [tests/load](tests/load) measures how many synthetic cameras one server process handles; the results are
+  in [docs/evidence/load](docs/evidence/load). It is not one of the 30 check scripts.
+- [edge/examples/README.md](edge/examples/README.md) gives the steps that reproduce a late event and its
+  manual-review alert with the hardware-free example (camera 3 in the article).
+- The achieved decision rate of the replay trials is now 10 Hz times the share of the expected slots that were
+  processed: 10.00 Hz on the Raspberry Pi 5 and 7.23 Hz on the Raspberry Pi 4 (before: 10.11 Hz and 7.31 Hz, from the
+  processed slots divided by the video seconds). [edge/MODEL.md](edge/MODEL.md) adds CPU use while a video plays and
+  peak memory. The measurements are unchanged.
+- [docs/UI_GLOSSARY.md](docs/UI_GLOSSARY.md) lists the terms that differ between the article and the screens.
+- Removed `docs/evidence/link_loss/outbox_backlog.png`, a figure of the v1.0.0 article draft.
+- No change to the edge runtime, the bridge or the web application.
+
 ## 1.2.0 — 2026-11-24
 
 - Broker-based baseline: [tests/baseline_mqtt](tests/baseline_mqtt) injects the faults of the tests A1 and A2 into a
